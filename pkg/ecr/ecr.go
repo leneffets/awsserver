@@ -36,12 +36,18 @@ func HandleECRLogin(w http.ResponseWriter, r *http.Request, svc ECRAPI) {
 		return
 	}
 
-	if len(results.AuthorizationData) == 0 {
+	if results == nil || len(results.AuthorizationData) == 0 {
 		http.Error(w, "No authorization data found", http.StatusInternalServerError)
 		return
 	}
 
 	authData := results.AuthorizationData[0]
+	if authData.AuthorizationToken == nil {
+		slog.Error("authorization token is nil")
+		http.Error(w, "No authorization token found", http.StatusInternalServerError)
+		return
+	}
+
 	decodedToken, err := base64.StdEncoding.DecodeString(*authData.AuthorizationToken)
 	if err != nil {
 		slog.Error("failed to decode authorization token", "error", err)

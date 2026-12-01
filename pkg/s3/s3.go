@@ -5,7 +5,6 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"os"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -66,6 +65,11 @@ func handleGetS3(w http.ResponseWriter, r *http.Request, svc S3API, bucket, key 
 		slog.Error("failed to fetch file from S3", "error", err)
 		return
 	}
+	if body == nil {
+		http.Error(w, "Error fetching file from S3", http.StatusInternalServerError)
+		slog.Error("received empty body from S3", "bucket", bucket, "key", key)
+		return
+	}
 	defer body.Close()
 
 	w.Header().Set("Content-Type", "application/octet-stream")
@@ -78,6 +82,12 @@ func handlePostS3(w http.ResponseWriter, r *http.Request, svc S3API, bucket, key
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
 
+	defer func() {
+		if r.MultipartForm != nil {
+			_ = r.MultipartForm.RemoveAll()
+		}
+	}()
+
 	file, _, err := r.FormFile("file")
 	if err != nil {
 		http.Error(w, "Error reading uploaded file", http.StatusBadRequest)
@@ -86,24 +96,7 @@ func handlePostS3(w http.ResponseWriter, r *http.Request, svc S3API, bucket, key
 	}
 	defer file.Close()
 
-	tempFile, err := os.CreateTemp("", "upload-*.tmp")
-	if err != nil {
-		http.Error(w, "Error creating temporary file", http.StatusInternalServerError)
-		slog.Error("failed to create temp file", "error", err)
-		return
-	}
-	defer tempFile.Close()
-	defer os.Remove(tempFile.Name())
-
-	if _, err := io.Copy(tempFile, file); err != nil {
-		http.Error(w, "Error saving file", http.StatusInternalServerError)
-		slog.Error("failed to save file", "error", err)
-		return
-	}
-
-	tempFile.Seek(0, 0)
-
-	if err := PutToS3(ctx, svc, bucket, key, tempFile); err != nil {
+	if err := PutToS3(ctx, svc, bucket, key, file); err != nil {
 		http.Error(w, "Error uploading file to S3", http.StatusInternalServerError)
 		slog.Error("failed to upload file to S3", "error", err)
 		return

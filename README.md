@@ -15,14 +15,14 @@ This project provides an HTTP server using Go, which interacts with AWS Services
 
 ## Requirements
 
-- Go 1.26 or later
+- Go 1.27 or later
 - AWS credentials configured (e.g. `~/.aws/credentials`, environment variables, or IAM role)
 - Git installed
 
 ## Container Image
 
 ```sh
-docker pull ghcr.io/leneffets/awsserver:v2.0.0
+docker pull ghcr.io/leneffets/awsserver:v2.0.1
 docker pull ghcr.io/leneffets/awsserver:latest
 ```
 
@@ -177,7 +177,7 @@ my-job:
 ## Running Tests
 
 ```sh
-go test -v ./...
+go test -race -v ./...
 ```
 
 ## CI/CD Pipeline

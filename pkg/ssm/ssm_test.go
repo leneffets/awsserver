@@ -116,3 +116,24 @@ func TestHandleSSM_MethodNotAllowed(t *testing.T) {
 		t.Errorf("got %d want %d", rr.Code, http.StatusMethodNotAllowed)
 	}
 }
+
+func TestHandleGetSSM_NilParameterValue(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		resp ssm.GetParameterOutput
+	}{
+		{name: "nil parameter", resp: ssm.GetParameterOutput{}},
+		{name: "nil value", resp: ssm.GetParameterOutput{Parameter: &types.Parameter{}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			mock := &mockSSM{getResp: tc.resp}
+			req := httptest.NewRequest("GET", "/ssm?name=test", nil)
+			rr := httptest.NewRecorder()
+			HandleSSM(rr, req, mock)
+
+			if rr.Code != http.StatusInternalServerError {
+				t.Errorf("got %d want %d", rr.Code, http.StatusInternalServerError)
+			}
+		})
+	}
+}

@@ -73,3 +73,17 @@ func TestHandleECRLogin_MethodNotAllowed(t *testing.T) {
 		t.Errorf("got %d want %d", rr.Code, http.StatusMethodNotAllowed)
 	}
 }
+
+func TestHandleECRLogin_NilToken(t *testing.T) {
+	mock := &mockECR{resp: ecr.GetAuthorizationTokenOutput{
+		AuthorizationData: []types.AuthorizationData{{}},
+	}}
+
+	req := httptest.NewRequest("GET", "/ecr/login", nil)
+	rr := httptest.NewRecorder()
+	HandleECRLogin(rr, req, mock)
+
+	if rr.Code != http.StatusInternalServerError {
+		t.Errorf("got %d want %d", rr.Code, http.StatusInternalServerError)
+	}
+}

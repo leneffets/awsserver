@@ -43,12 +43,21 @@ func HandleSecrets(w http.ResponseWriter, r *http.Request, svc SecretsManagerAPI
 		return
 	}
 
+	if result == nil {
+		http.Error(w, "Secret has no value", http.StatusInternalServerError)
+		return
+	}
+
 	w.Header().Set("Content-Type", "text/plain")
 	if result.SecretString != nil {
-		w.Write([]byte(*result.SecretString))
+		if _, err := w.Write([]byte(*result.SecretString)); err != nil {
+			slog.Error("failed to write response", "error", err)
+		}
 	} else if result.SecretBinary != nil {
 		w.Header().Set("Content-Type", "application/octet-stream")
-		w.Write(result.SecretBinary)
+		if _, err := w.Write(result.SecretBinary); err != nil {
+			slog.Error("failed to write response", "error", err)
+		}
 	} else {
 		http.Error(w, "Secret has no value", http.StatusInternalServerError)
 	}

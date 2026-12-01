@@ -60,8 +60,16 @@ func handleGetSSM(w http.ResponseWriter, r *http.Request, svc SSMAPI) {
 		return
 	}
 
+	if results == nil || results.Parameter == nil || results.Parameter.Value == nil {
+		slog.Error("parameter has no value", "name", name)
+		http.Error(w, "Parameter has no value", http.StatusInternalServerError)
+		return
+	}
+
 	w.Header().Set("Content-Type", "text/plain")
-	w.Write([]byte(*results.Parameter.Value))
+	if _, err := w.Write([]byte(*results.Parameter.Value)); err != nil {
+		slog.Error("failed to write response", "error", err)
+	}
 }
 
 func HandlePostSSM(w http.ResponseWriter, r *http.Request, svc SSMAPI) {
